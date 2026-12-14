@@ -69,8 +69,13 @@ def create_experiment(pid: int):
     data = _json()
     if not data.get("title"):
         raise DomainError("title is required")
-    exp = services.create_experiment(_get_or_404(Project, pid), g.user, data["title"],
-                                     data.get("objective", ""), data.get("keywords", ""))
+    exp = services.create_experiment(
+        _get_or_404(Project, pid),
+        g.user,
+        data["title"],
+        data.get("objective", ""),
+        data.get("keywords", ""),
+    )
     return jsonify(exp.to_dict()), 201
 
 
@@ -88,9 +93,14 @@ def get_experiment(eid: int):
 @login_required
 def create_entry(eid: int):
     data = _json()
-    entry = services.create_entry(_get_or_404(Experiment, eid), g.user, data.get("kind", ""),
-                                  data.get("title", ""), data.get("body_md", ""),
-                                  data.get("attachments"))
+    entry = services.create_entry(
+        _get_or_404(Experiment, eid),
+        g.user,
+        data.get("kind", ""),
+        data.get("title", ""),
+        data.get("body_md", ""),
+        data.get("attachments"),
+    )
     return jsonify(entry.to_dict()), 201
 
 
@@ -104,9 +114,11 @@ def get_entry(entry_id: int):
 @login_required
 def update_entry(entry_id: int):
     data = _json()
-    entry = services.update_entry(_get_or_404(Entry, entry_id), g.user,
-                                  **{k: data.get(k) for k in
-                                     ("kind", "title", "body_md", "attachments")})
+    entry = services.update_entry(
+        _get_or_404(Entry, entry_id),
+        g.user,
+        **{k: data.get(k) for k in ("kind", "title", "body_md", "attachments")},
+    )
     return jsonify(entry.to_dict())
 
 
@@ -129,8 +141,11 @@ def export_jsonld(eid: int):
 @login_required
 def export_zip(eid: int):
     payload = fair.ro_crate_zip(_get_or_404(Experiment, eid))
-    return Response(payload, mimetype="application/zip", headers={
-        "Content-Disposition": f'attachment; filename="experiment-{eid}-ro-crate.zip"'})
+    return Response(
+        payload,
+        mimetype="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="experiment-{eid}-ro-crate.zip"'},
+    )
 
 
 @bp.get("/lots")
@@ -146,11 +161,17 @@ def create_lot():
     if not data.get("code") or not data.get("name"):
         raise DomainError("code and name are required")
     exp = _get_or_404(Experiment, data["experiment_id"]) if data.get("experiment_id") else None
-    lot = services.create_lot(g.user, data["code"], data["name"],
-                              material=data.get("material", ""),
-                              quantity=data.get("quantity"), unit=data.get("unit", ""),
-                              origin=data.get("origin", ""), experiment=exp,
-                              parent_codes=data.get("parents", []))
+    lot = services.create_lot(
+        g.user,
+        data["code"],
+        data["name"],
+        material=data.get("material", ""),
+        quantity=data.get("quantity"),
+        unit=data.get("unit", ""),
+        origin=data.get("origin", ""),
+        experiment=exp,
+        parent_codes=data.get("parents", []),
+    )
     return jsonify(lot.to_dict()), 201
 
 
@@ -188,8 +209,7 @@ def lot_lineage(code: str):
 def list_ledger():
     limit = min(request.args.get("limit", 100, type=int), 1000)
     offset = request.args.get("offset", 0, type=int)
-    blocks = (db.session.query(LedgerBlock).order_by(LedgerBlock.index)
-              .offset(offset).limit(limit))
+    blocks = db.session.query(LedgerBlock).order_by(LedgerBlock.index).offset(offset).limit(limit)
     return jsonify([b.to_dict() for b in blocks])
 
 

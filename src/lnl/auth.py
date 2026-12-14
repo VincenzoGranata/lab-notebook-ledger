@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from functools import wraps
 
-from flask import (Blueprint, flash, g, jsonify, redirect, render_template, request, session,
-                   url_for)
+from flask import Blueprint, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from .models import User, db
 
@@ -30,6 +29,7 @@ def login_required(view):
                 return jsonify(error="authentication required"), 401
             return redirect(url_for("auth.login", next=request.path))
         return view(*args, **kwargs)
+
     return wrapper
 
 
@@ -44,7 +44,9 @@ def role_required(role: str):
                 flash(f"This action requires the {role} role.", "error")
                 return redirect(request.referrer or url_for("web.index"))
             return view(*args, **kwargs)
+
         return wrapper
+
     return decorator
 
 

@@ -10,5 +10,4 @@ if __name__ == "__main__":
     app = create_app()
     with app.app_context():
         seed()
-    print("Demo data loaded. Users: alice, bob (researcher), carol (reviewer). "
-          "Password: demo1234")
+    print("Demo data loaded. Users: alice, bob (researcher), carol (reviewer). Password: demo1234")

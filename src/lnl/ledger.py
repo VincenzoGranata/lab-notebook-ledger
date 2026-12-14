@@ -38,10 +38,16 @@ def content_hash(payload: dict) -> str:
 
 
 def header_of(block: LedgerBlock) -> dict:
-    return {"index": block.index, "timestamp": block.timestamp, "event": block.event,
-            "subject_type": block.subject_type, "subject_id": block.subject_id,
-            "actor": block.actor, "content_hash": block.content_hash,
-            "prev_hash": block.prev_hash}
+    return {
+        "index": block.index,
+        "timestamp": block.timestamp,
+        "event": block.event,
+        "subject_type": block.subject_type,
+        "subject_id": block.subject_id,
+        "actor": block.actor,
+        "content_hash": block.content_hash,
+        "prev_hash": block.prev_hash,
+    }
 
 
 def compute_block_hash(block: LedgerBlock) -> str:
@@ -52,8 +58,9 @@ def last_block() -> LedgerBlock | None:
     return db.session.query(LedgerBlock).order_by(LedgerBlock.index.desc()).first()
 
 
-def append(event: str, subject_type: str, subject_id: int, actor: str,
-           payload: dict) -> LedgerBlock:
+def append(
+    event: str, subject_type: str, subject_id: int, actor: str, payload: dict
+) -> LedgerBlock:
     """Append a block to the chain. The caller is responsible for committing."""
     prev = last_block()
     block = LedgerBlock(
@@ -120,10 +127,13 @@ def verify_chain(check_records: bool = True) -> VerificationResult:
 
 
 def latest_snapshot(subject_type: str, subject_id: int) -> LedgerBlock | None:
-    return (db.session.query(LedgerBlock)
-            .filter_by(subject_type=subject_type, subject_id=subject_id)
-            .filter(LedgerBlock.event.in_(SNAPSHOT_EVENTS))
-            .order_by(LedgerBlock.index.desc()).first())
+    return (
+        db.session.query(LedgerBlock)
+        .filter_by(subject_type=subject_type, subject_id=subject_id)
+        .filter(LedgerBlock.event.in_(SNAPSHOT_EVENTS))
+        .order_by(LedgerBlock.index.desc())
+        .first()
+    )
 
 
 SNAPSHOT_EVENTS = ("entry.created", "entry.updated", "lot.created")
@@ -134,13 +144,15 @@ def record_drift() -> list[dict]:
     for entry in db.session.query(Entry).order_by(Entry.id):
         snap = latest_snapshot("entry", entry.id)
         if snap is None or snap.content_hash != content_hash(entry.content()):
-            drift.append({"subject": f"entry:{entry.id}",
-                          "ledger_index": snap.index if snap else None})
+            drift.append(
+                {"subject": f"entry:{entry.id}", "ledger_index": snap.index if snap else None}
+            )
     for lot in db.session.query(Lot).order_by(Lot.id):
         snap = latest_snapshot("lot", lot.id)
         if snap is None or snap.content_hash != content_hash(lot.content()):
-            drift.append({"subject": f"lot:{lot.code}",
-                          "ledger_index": snap.index if snap else None})
+            drift.append(
+                {"subject": f"lot:{lot.code}", "ledger_index": snap.index if snap else None}
+            )
     return drift
 
 
@@ -151,6 +163,7 @@ def sign(secret: str, message: str) -> str:
 
 # --- Merkle roots --------------------------------------------------------------------
 
+
 def merkle_root(leaves: list[str]) -> str | None:
     """Bitcoin-style Merkle root over hex digests (odd node is duplicated)."""
     if not leaves:
@@ -159,8 +172,7 @@ def merkle_root(leaves: list[str]) -> str | None:
     while len(level) > 1:
         if len(level) % 2:
             level.append(level[-1])
-        level = [hashlib.sha256(level[i] + level[i + 1]).digest()
-                 for i in range(0, len(level), 2)]
+        level = [hashlib.sha256(level[i] + level[i + 1]).digest() for i in range(0, len(level), 2)]
     return level[0].hex()
 
 
@@ -169,7 +181,13 @@ def daily_merkle_roots() -> list[dict]:
     days: dict[str, list[LedgerBlock]] = {}
     for block in db.session.query(LedgerBlock).order_by(LedgerBlock.index):
         days.setdefault(block.timestamp[:10], []).append(block)
-    return [{"date": day, "blocks": len(bs), "first_index": bs[0].index,
-             "last_index": bs[-1].index,
-             "merkle_root": merkle_root([b.block_hash for b in bs])}
-            for day, bs in sorted(days.items())]
+    return [
+        {
+            "date": day,
+            "blocks": len(bs),
+            "first_index": bs[0].index,
+            "last_index": bs[-1].index,
+            "merkle_root": merkle_root([b.block_hash for b in bs]),
+        }
+        for day, bs in sorted(days.items())
+    ]

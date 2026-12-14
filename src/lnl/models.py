@@ -34,8 +34,12 @@ class User(db.Model):
         return check_password_hash(self.password_hash, password)
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "username": self.username, "full_name": self.full_name,
-                "role": self.role}
+        return {
+            "id": self.id,
+            "username": self.username,
+            "full_name": self.full_name,
+            "role": self.role,
+        }
 
 
 class Project(db.Model):
@@ -46,13 +50,17 @@ class Project(db.Model):
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=False, default="")
     created_at = db.Column(db.String(40), nullable=False, default=utcnow_iso)
-    experiments = db.relationship("Experiment", back_populates="project",
-                                  order_by="Experiment.id")
+    experiments = db.relationship("Experiment", back_populates="project", order_by="Experiment.id")
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "code": self.code, "title": self.title,
-                "description": self.description, "created_at": self.created_at,
-                "experiment_count": len(self.experiments)}
+        return {
+            "id": self.id,
+            "code": self.code,
+            "title": self.title,
+            "description": self.description,
+            "created_at": self.created_at,
+            "experiment_count": len(self.experiments),
+        }
 
 
 class Experiment(db.Model):
@@ -63,8 +71,9 @@ class Experiment(db.Model):
     title = db.Column(db.String(200), nullable=False)
     objective = db.Column(db.Text, nullable=False, default="")
     keywords = db.Column(db.String(400), nullable=False, default="")
-    license = db.Column(db.String(200), nullable=False,
-                        default="https://creativecommons.org/licenses/by/4.0/")
+    license = db.Column(
+        db.String(200), nullable=False, default="https://creativecommons.org/licenses/by/4.0/"
+    )
     owner_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     created_at = db.Column(db.String(40), nullable=False, default=utcnow_iso)
 
@@ -74,10 +83,16 @@ class Experiment(db.Model):
     lots = db.relationship("Lot", back_populates="experiment", order_by="Lot.id")
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "project_id": self.project_id, "title": self.title,
-                "objective": self.objective, "keywords": self.keyword_list,
-                "license": self.license, "owner": self.owner.username,
-                "created_at": self.created_at}
+        return {
+            "id": self.id,
+            "project_id": self.project_id,
+            "title": self.title,
+            "objective": self.objective,
+            "keywords": self.keyword_list,
+            "license": self.license,
+            "owner": self.owner.username,
+            "created_at": self.created_at,
+        }
 
     @property
     def keyword_list(self) -> list[str]:
@@ -119,16 +134,27 @@ class Entry(db.Model):
 
     def content(self) -> dict:
         """The canonical content that gets hashed into the ledger."""
-        return {"entry_id": self.id, "experiment_id": self.experiment_id, "kind": self.kind,
-                "title": self.title, "body_md": self.body_md,
-                "attachments": self.attachments, "version": self.version,
-                "author": self.author.username}
+        return {
+            "entry_id": self.id,
+            "experiment_id": self.experiment_id,
+            "kind": self.kind,
+            "title": self.title,
+            "body_md": self.body_md,
+            "attachments": self.attachments,
+            "version": self.version,
+            "author": self.author.username,
+        }
 
     def to_dict(self) -> dict:
         data = self.content()
-        data.update(id=self.id, created_at=self.created_at, updated_at=self.updated_at,
-                    signed_by=self.signed_by.username if self.signed_by else None,
-                    signed_at=self.signed_at, signature=self.signature)
+        data.update(
+            id=self.id,
+            created_at=self.created_at,
+            updated_at=self.updated_at,
+            signed_by=self.signed_by.username if self.signed_by else None,
+            signed_at=self.signed_at,
+            signature=self.signature,
+        )
         return data
 
 
@@ -156,23 +182,33 @@ class Lot(db.Model):
 
     experiment = db.relationship("Experiment", back_populates="lots")
     parents = db.relationship(
-        "Lot", secondary=lot_parents,
+        "Lot",
+        secondary=lot_parents,
         primaryjoin=id == lot_parents.c.child_id,
         secondaryjoin=id == lot_parents.c.parent_id,
-        backref="children", order_by="Lot.id",
+        backref="children",
+        order_by="Lot.id",
     )
     events = db.relationship("LotEvent", back_populates="lot", order_by="LotEvent.id")
 
     def content(self) -> dict:
-        return {"lot_id": self.id, "code": self.code, "name": self.name,
-                "material": self.material, "quantity": self.quantity, "unit": self.unit,
-                "origin": self.origin, "experiment_id": self.experiment_id,
-                "parents": sorted(p.code for p in self.parents)}
+        return {
+            "lot_id": self.id,
+            "code": self.code,
+            "name": self.name,
+            "material": self.material,
+            "quantity": None if self.quantity is None else float(self.quantity),
+            "unit": self.unit,
+            "origin": self.origin,
+            "experiment_id": self.experiment_id,
+            "parents": sorted(p.code for p in self.parents),
+        }
 
     def to_dict(self) -> dict:
         data = self.content()
-        data.update(id=self.id, created_at=self.created_at,
-                    children=sorted(c.code for c in self.children))
+        data.update(
+            id=self.id, created_at=self.created_at, children=sorted(c.code for c in self.children)
+        )
         return data
 
 
@@ -189,8 +225,14 @@ class LotEvent(db.Model):
     lot = db.relationship("Lot", back_populates="events")
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "lot": self.lot.code, "kind": self.kind, "note": self.note,
-                "actor": self.actor, "created_at": self.created_at}
+        return {
+            "id": self.id,
+            "lot": self.lot.code,
+            "kind": self.kind,
+            "note": self.note,
+            "actor": self.actor,
+            "created_at": self.created_at,
+        }
 
 
 class LedgerBlock(db.Model):
@@ -214,8 +256,15 @@ class LedgerBlock(db.Model):
         return json.loads(self.payload_json)
 
     def to_dict(self) -> dict:
-        return {"index": self.index, "timestamp": self.timestamp, "event": self.event,
-                "subject_type": self.subject_type, "subject_id": self.subject_id,
-                "actor": self.actor, "payload": self.payload,
-                "content_hash": self.content_hash, "prev_hash": self.prev_hash,
-                "block_hash": self.block_hash}
+        return {
+            "index": self.index,
+            "timestamp": self.timestamp,
+            "event": self.event,
+            "subject_type": self.subject_type,
+            "subject_id": self.subject_id,
+            "actor": self.actor,
+            "payload": self.payload,
+            "content_hash": self.content_hash,
+            "prev_hash": self.prev_hash,
+            "block_hash": self.block_hash,
+        }

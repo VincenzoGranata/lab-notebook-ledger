@@ -46,8 +46,9 @@ def index():
 @login_required
 def new_project():
     if request.method == "POST":
-        project = services.create_project(request.form["code"], request.form["title"],
-                                          request.form.get("description", ""))
+        project = services.create_project(
+            request.form["code"], request.form["title"], request.form.get("description", "")
+        )
         return redirect(url_for("web.project", pid=project.id))
     return render_template("project_form.html")
 
@@ -57,9 +58,13 @@ def new_project():
 def project(pid: int):
     proj = _get(Project, pid)
     if request.method == "POST":
-        exp = services.create_experiment(proj, g.user, request.form["title"],
-                                         request.form.get("objective", ""),
-                                         request.form.get("keywords", ""))
+        exp = services.create_experiment(
+            proj,
+            g.user,
+            request.form["title"],
+            request.form.get("objective", ""),
+            request.form.get("keywords", ""),
+        )
         return redirect(url_for("web.experiment", eid=exp.id))
     return render_template("project.html", project=proj)
 
@@ -84,8 +89,12 @@ def entry_editor(eid: int | None = None, entry_id: int | None = None):
         try:
             if attachments is None:
                 raise DomainError("attachments must be a JSON list")
-            fields = {"kind": request.form["kind"], "title": request.form["title"],
-                      "body_md": request.form.get("body_md", ""), "attachments": attachments}
+            fields = {
+                "kind": request.form["kind"],
+                "title": request.form["title"],
+                "body_md": request.form.get("body_md", ""),
+                "attachments": attachments,
+            }
             if entry:
                 services.update_entry(entry, g.user, **fields)
             else:
@@ -101,18 +110,24 @@ def entry_editor(eid: int | None = None, entry_id: int | None = None):
 @login_required
 def entry(entry_id: int):
     item = _get(Entry, entry_id)
-    blocks = (db.session.query(LedgerBlock).filter_by(subject_type="entry", subject_id=item.id)
-              .order_by(LedgerBlock.index).all())
-    return render_template("entry.html", entry=item, blocks=blocks,
-                           current_hash=ledger.content_hash(item.content()))
+    blocks = (
+        db.session.query(LedgerBlock)
+        .filter_by(subject_type="entry", subject_id=item.id)
+        .order_by(LedgerBlock.index)
+        .all()
+    )
+    return render_template(
+        "entry.html", entry=item, blocks=blocks, current_hash=ledger.content_hash(item.content())
+    )
 
 
 @bp.post("/entries/<int:entry_id>/sign")
 @role_required("reviewer")
 def sign_entry(entry_id: int):
     try:
-        services.sign_entry(_get(Entry, entry_id), g.user,
-                            request.form.get("statement") or "Reviewed and approved")
+        services.sign_entry(
+            _get(Entry, entry_id), g.user, request.form.get("statement") or "Reviewed and approved"
+        )
         flash("Entry signed. The signature is now part of the ledger.", "ok")
     except DomainError as err:
         flash(str(err), "error")
@@ -129,16 +144,20 @@ def lots():
 @login_required
 def lot(code: str):
     item = db.session.query(Lot).filter_by(code=code).first() or abort(404)
-    return render_template("lot.html", lot=item, ancestors=services.ancestors(item),
-                           descendants=services.descendants(item),
-                           mermaid=services.lineage_mermaid(item))
+    return render_template(
+        "lot.html",
+        lot=item,
+        ancestors=services.ancestors(item),
+        descendants=services.descendants(item),
+        mermaid=services.lineage_mermaid(item),
+    )
 
 
 @bp.route("/ledger")
 @login_required
 def ledger_page():
     result = ledger.verify_chain()
-    blocks = (db.session.query(LedgerBlock).order_by(LedgerBlock.index.desc())
-              .limit(200).all())
-    return render_template("ledger.html", result=result, blocks=blocks,
-                           roots=ledger.daily_merkle_roots())
+    blocks = db.session.query(LedgerBlock).order_by(LedgerBlock.index.desc()).limit(200).all()
+    return render_template(
+        "ledger.html", result=result, blocks=blocks, roots=ledger.daily_merkle_roots()
+    )

@@ -19,8 +19,9 @@ class DomainError(ValueError):
         self.status = status
 
 
-def create_user(username: str, password: str, role: str = "researcher",
-                full_name: str = "") -> User:
+def create_user(
+    username: str, password: str, role: str = "researcher", full_name: str = ""
+) -> User:
     if role not in ("researcher", "reviewer"):
         raise DomainError(f"unknown role {role!r}")
     user = User(username=username, role=role, full_name=full_name or username)
@@ -37,23 +38,32 @@ def create_project(code: str, title: str, description: str = "") -> Project:
     return project
 
 
-def create_experiment(project: Project, owner: User, title: str, objective: str = "",
-                      keywords: str = "") -> Experiment:
-    exp = Experiment(project=project, owner=owner, title=title, objective=objective,
-                     keywords=keywords)
+def create_experiment(
+    project: Project, owner: User, title: str, objective: str = "", keywords: str = ""
+) -> Experiment:
+    exp = Experiment(
+        project=project, owner=owner, title=title, objective=objective, keywords=keywords
+    )
     db.session.add(exp)
     db.session.commit()
     return exp
 
 
-def create_entry(experiment: Experiment, author: User, kind: str, title: str,
-                 body_md: str = "", attachments: list[dict] | None = None) -> Entry:
+def create_entry(
+    experiment: Experiment,
+    author: User,
+    kind: str,
+    title: str,
+    body_md: str = "",
+    attachments: list[dict] | None = None,
+) -> Entry:
     if kind not in ENTRY_KINDS:
         raise DomainError(f"kind must be one of {', '.join(ENTRY_KINDS)}")
     if not title.strip():
         raise DomainError("title is required")
-    entry = Entry(experiment=experiment, author=author, kind=kind, title=title.strip(),
-                  body_md=body_md)
+    entry = Entry(
+        experiment=experiment, author=author, kind=kind, title=title.strip(), body_md=body_md
+    )
     entry.attachments = _clean_attachments(attachments)
     db.session.add(entry)
     db.session.flush()
@@ -67,7 +77,7 @@ def update_entry(entry: Entry, actor: User, **changes) -> Entry:
         raise DomainError("entry is signed and can no longer be edited", 409)
     if actor.id != entry.author_id:
         raise DomainError("only the author can edit an entry", 403)
-    if "kind" in changes and changes["kind"] not in ENTRY_KINDS:
+    if changes.get("kind") is not None and changes["kind"] not in ENTRY_KINDS:
         raise DomainError(f"kind must be one of {', '.join(ENTRY_KINDS)}")
     for key in ("kind", "title", "body_md"):
         if changes.get(key) is not None:
@@ -90,16 +100,27 @@ def sign_entry(entry: Entry, reviewer: User, statement: str = "Reviewed and appr
         raise DomainError("entry is already signed", 409)
     digest = ledger.content_hash(entry.content())
     signed_at = utcnow_iso()
-    signature = ledger.sign(current_app.config["SECRET_KEY"],
-                            f"{digest}|{reviewer.username}|{signed_at}")
+    signature = ledger.sign(
+        current_app.config["SECRET_KEY"], f"{digest}|{reviewer.username}|{signed_at}"
+    )
     entry.signed_by = reviewer
     entry.signed_at = signed_at
     entry.signature = signature
-    ledger.append("entry.signed", "entry", entry.id, reviewer.username, {
-        "entry_id": entry.id, "version": entry.version, "content_hash": digest,
-        "reviewer": reviewer.username, "signed_at": signed_at,
-        "statement": statement, "signature": signature,
-    })
+    ledger.append(
+        "entry.signed",
+        "entry",
+        entry.id,
+        reviewer.username,
+        {
+            "entry_id": entry.id,
+            "version": entry.version,
+            "content_hash": digest,
+            "reviewer": reviewer.username,
+            "signed_at": signed_at,
+            "statement": statement,
+            "signature": signature,
+        },
+    )
     db.session.commit()
     return entry
 
@@ -110,17 +131,31 @@ def _clean_attachments(items: list[dict] | None) -> list[dict]:
     for item in items or []:
         if not item.get("name"):
             raise DomainError("attachment name is required")
-        cleaned.append({k: item.get(k) for k in ("name", "media_type", "size", "sha256")
-                        if item.get(k) is not None})
+        cleaned.append(
+            {
+                k: item.get(k)
+                for k in ("name", "media_type", "size", "sha256")
+                if item.get(k) is not None
+            }
+        )
     return cleaned
 
 
 # --- lots and lineage ----------------------------------------------------------------
 
-def create_lot(actor: User, code: str, name: str, *, material: str = "",
-               quantity: float | None = None, unit: str = "", origin: str = "",
-               experiment: Experiment | None = None,
-               parent_codes: list[str] | None = None) -> Lot:
+
+def create_lot(
+    actor: User,
+    code: str,
+    name: str,
+    *,
+    material: str = "",
+    quantity: float | None = None,
+    unit: str = "",
+    origin: str = "",
+    experiment: Experiment | None = None,
+    parent_codes: list[str] | None = None,
+) -> Lot:
     if db.session.query(Lot).filter_by(code=code).first():
         raise DomainError(f"lot {code} already exists", 409)
     parents = []
@@ -129,8 +164,16 @@ def create_lot(actor: User, code: str, name: str, *, material: str = "",
         if parent is None:
             raise DomainError(f"unknown parent lot {pc}")
         parents.append(parent)
-    lot = Lot(code=code, name=name, material=material, quantity=quantity, unit=unit,
-              origin=origin, experiment=experiment, parents=parents)
+    lot = Lot(
+        code=code,
+        name=name,
+        material=material,
+        quantity=quantity,
+        unit=unit,
+        origin=origin,
+        experiment=experiment,
+        parents=parents,
+    )
     db.session.add(lot)
     db.session.flush()
     ledger.append("lot.created", "lot", lot.id, actor.username, lot.content())
@@ -142,10 +185,19 @@ def add_lot_event(lot: Lot, actor: User, kind: str, note: str = "") -> LotEvent:
     event = LotEvent(lot=lot, kind=kind, note=note, actor=actor.username)
     db.session.add(event)
     db.session.flush()
-    ledger.append("lot.event", "lot", lot.id, actor.username, {
-        "lot": lot.code, "event_id": event.id, "kind": kind, "note": note,
-        "at": event.created_at,
-    })
+    ledger.append(
+        "lot.event",
+        "lot",
+        lot.id,
+        actor.username,
+        {
+            "lot": lot.code,
+            "event_id": event.id,
+            "kind": kind,
+            "note": note,
+            "at": event.created_at,
+        },
+    )
     db.session.commit()
     return event
 
@@ -179,11 +231,12 @@ def lineage_graph(lot: Lot) -> dict:
     nodes = {lot.id: lot}
     for other in ancestors(lot) + descendants(lot):
         nodes[other.id] = other
-    edges = sorted({(p.code, n.code) for n in nodes.values() for p in n.parents
-                    if p.id in nodes})
-    return {"root": lot.code,
-            "nodes": [nodes[i].to_dict() for i in sorted(nodes)],
-            "edges": [{"from": a, "to": b} for a, b in edges]}
+    edges = sorted({(p.code, n.code) for n in nodes.values() for p in n.parents if p.id in nodes})
+    return {
+        "root": lot.code,
+        "nodes": [nodes[i].to_dict() for i in sorted(nodes)],
+        "edges": [{"from": a, "to": b} for a, b in edges],
+    }
 
 
 def lineage_mermaid(lot: Lot) -> str:
