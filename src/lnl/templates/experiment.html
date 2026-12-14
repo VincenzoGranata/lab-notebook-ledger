@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('web.index') }}">Projects</a> /
+  <a href="{{ url_for('web.project', pid=exp.project.id) }}">{{ exp.project.code }}</a> / experiment {{ exp.id }}</p>
+<div class="row"><h1>{{ exp.title }}</h1>
+  <span>
+    <a class="btn ghost" href="{{ url_for('api.export_jsonld', eid=exp.id) }}">JSON-LD</a>
+    <a class="btn ghost" href="{{ url_for('api.export_zip', eid=exp.id) }}">RO-Crate zip</a>
+    <a class="btn" href="{{ url_for('web.entry_editor', eid=exp.id) }}">New entry</a>
+  </span></div>
+<p>{{ exp.objective }}</p>
+<p>{% for k in exp.keyword_list %}<span class="tag">{{ k }}</span>{% endfor %}</p>
+<h2>Entries</h2>
+<table>
+  <thead><tr><th>#</th><th>Kind</th><th>Title</th><th>Author</th><th>Version</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for en in exp.entries %}
+    <tr><td>{{ en.id }}</td><td><span class="kind {{ en.kind }}">{{ en.kind }}</span></td>
+      <td><a href="{{ url_for('web.entry', entry_id=en.id) }}">{{ en.title }}</a></td>
+      <td>{{ en.author.full_name }}</td><td>v{{ en.version }}</td>
+      <td>{% if en.is_signed %}<span class="ok">signed by {{ en.signed_by.username }}</span>{% else %}<span class="muted">draft</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No entries yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<h2>Lots</h2>
+<ul class="list">
+{% for l in exp.lots %}<li><a href="{{ url_for('web.lot', code=l.code) }}"><code>{{ l.code }}</code></a> {{ l.name }}</li>
+{% else %}<li class="muted">No lots linked.</li>{% endfor %}
+</ul>
+{% endblock %}

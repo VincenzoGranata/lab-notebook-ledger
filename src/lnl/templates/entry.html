@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('web.experiment', eid=entry.experiment.id) }}">{{ entry.experiment.title }}</a> / entry {{ entry.id }}</p>
+<div class="row"><h1><span class="kind {{ entry.kind }}">{{ entry.kind }}</span> {{ entry.title }}</h1>
+  {% if not entry.is_signed and g.user.id == entry.author_id %}
+  <a class="btn" href="{{ url_for('web.entry_editor', entry_id=entry.id) }}">Edit</a>{% endif %}
+</div>
+<p class="muted">v{{ entry.version }} by {{ entry.author.full_name }} &middot; updated {{ entry.updated_at[:19] }} &middot;
+  content hash <code>{{ current_hash|short(16) }}</code></p>
+<article class="card prose">{{ entry.body_md|markdown }}</article>
+{% if entry.attachments %}
+<h3>Attachments</h3>
+<ul class="list">{% for a in entry.attachments %}<li>{{ a.name }} <span class="muted">{{ a.media_type }} {{ a.size }}</span>{% if a.sha256 %} <code>{{ a.sha256|short }}</code>{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+<h3>Sign-off</h3>
+{% if entry.is_signed %}
+<p class="ok">Signed by {{ entry.signed_by.full_name }} at {{ entry.signed_at[:19] }} &mdash; signature <code>{{ entry.signature|short(24) }}</code></p>
+{% elif g.user.role == 'reviewer' and g.user.id != entry.author_id %}
+<form method="post" action="{{ url_for('web.sign_entry', entry_id=entry.id) }}" class="cols">
+  <input name="statement" class="grow" value="Reviewed and approved">
+  <button>Sign entry</button>
+</form>
+{% else %}<p class="muted">Awaiting reviewer sign-off.</p>{% endif %}
+<h3>Ledger history</h3>
+<table class="mono small">
+  <thead><tr><th>Block</th><th>Event</th><th>Actor</th><th>Time</th><th>Content hash</th></tr></thead>
+  <tbody>{% for b in blocks %}<tr><td>#{{ b.index }}</td><td>{{ b.event }}</td><td>{{ b.actor }}</td><td>{{ b.timestamp[:19] }}</td><td>{{ b.content_hash|short(16) }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Samples &amp; lots</h1>
+<table>
+  <thead><tr><th>Code</th><th>Name</th><th>Material</th><th>Quantity</th><th>Origin</th><th>Parents</th></tr></thead>
+  <tbody>{% for l in lots %}
+    <tr><td><a href="{{ url_for('web.lot', code=l.code) }}"><code>{{ l.code }}</code></a></td><td>{{ l.name }}</td>
+      <td>{{ l.material }}</td><td>{{ l.quantity if l.quantity is not none else '' }} {{ l.unit }}</td><td>{{ l.origin }}</td>
+      <td>{% for p in l.parents %}<code>{{ p.code }}</code> {% endfor %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No lots yet.</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

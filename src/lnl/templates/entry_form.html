@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('web.experiment', eid=exp.id) }}">{{ exp.title }}</a> / {{ 'edit entry' if entry else 'new entry' }}</p>
+<h1>{{ 'Edit entry' if entry else 'New entry' }}</h1>
+<form method="post" class="stack editor">
+  <div class="cols">
+    <label>Kind
+      <select name="kind">{% for k in kinds %}<option {% if entry and entry.kind == k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+    </label>
+    <label class="grow">Title <input name="title" required value="{{ entry.title if entry else '' }}"></label>
+  </div>
+  <label>Body (Markdown)<textarea name="body_md" rows="16" class="mono">{{ entry.body_md if entry else '' }}</textarea></label>
+  <label>Attachments metadata (JSON list of {name, media_type, size, sha256})
+    <textarea name="attachments" rows="3" class="mono">{{ entry.attachments_json if entry else '[]' }}</textarea></label>
+  <p class="muted">Saving creates a new version and appends a block to the ledger.</p>
+  <button>Save</button>
+</form>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('web.lots') }}">Lots</a> / {{ lot.code }}</p>
+<h1><code>{{ lot.code }}</code> {{ lot.name }}</h1>
+<p class="muted">{{ lot.material }} &middot; {{ lot.quantity if lot.quantity is not none else '' }} {{ lot.unit }} &middot; {{ lot.origin }}</p>
+<div class="lineage">
+  <section class="card"><h3>Upstream ({{ ancestors|length }})</h3>
+    <ul class="list">{% for a in ancestors %}<li><a href="{{ url_for('web.lot', code=a.code) }}"><code>{{ a.code }}</code></a> {{ a.name }}</li>{% else %}<li class="muted">Raw material, no parents.</li>{% endfor %}</ul></section>
+  <section class="card focus"><h3>This lot</h3>
+    <p><code>{{ lot.code }}</code></p>
+    <p class="muted">direct parents: {% for p in lot.parents %}<code>{{ p.code }}</code> {% else %}none{% endfor %}</p></section>
+  <section class="card"><h3>Downstream ({{ descendants|length }})</h3>
+    <ul class="list">{% for d in descendants %}<li><a href="{{ url_for('web.lot', code=d.code) }}"><code>{{ d.code }}</code></a> {{ d.name }}</li>{% else %}<li class="muted">Not used downstream yet.</li>{% endfor %}</ul></section>
+</div>
+<h3>Events</h3>
+<ul class="list">{% for e in lot.events %}<li><strong>{{ e.kind }}</strong> {{ e.note }} <span class="muted">{{ e.actor }}, {{ e.created_at[:19] }}</span></li>{% else %}<li class="muted">No events.</li>{% endfor %}</ul>
+<details><summary>Mermaid source of the lineage graph</summary><pre class="mono">{{ mermaid }}</pre></details>
+{% endblock %}

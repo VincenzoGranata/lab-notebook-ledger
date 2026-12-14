@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('web.index') }}">Projects</a> / {{ project.code }}</p>
+<h1>{{ project.title }}</h1>
+<p>{{ project.description }}</p>
+<h2>Experiments</h2>
+<ul class="list">
+{% for e in project.experiments %}
+  <li><a href="{{ url_for('web.experiment', eid=e.id) }}">{{ e.title }}</a>
+      <span class="muted">{{ e.entries|length }} entries &middot; {{ e.owner.full_name }}</span></li>
+{% else %}<li class="muted">No experiments yet.</li>{% endfor %}
+</ul>
+<details class="card"><summary>New experiment</summary>
+  <form method="post" class="stack">
+    <label>Title <input name="title" required></label>
+    <label>Objective <textarea name="objective" rows="3"></textarea></label>
+    <label>Keywords (comma separated) <input name="keywords"></label>
+    <button>Create experiment</button>
+  </form>
+</details>
+{% endblock %}

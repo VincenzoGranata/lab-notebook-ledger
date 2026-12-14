@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ledger verification</h1>
+{% if result.ok %}
+<div class="verdict ok">Chain intact &mdash; {{ result.blocks_checked }} blocks verified. Head <code>{{ result.head_hash|short(24) }}</code></div>
+{% else %}
+<div class="verdict bad">Tampering detected.
+  {% if result.broken_index is not none %}First broken block: <strong>#{{ result.broken_index }}</strong>.{% endif %}
+  {{ result.reason }}
+  {% for d in result.drift %}<br><code>{{ d.subject }}</code> differs from snapshot #{{ d.ledger_index }}{% endfor %}
+</div>
+{% endif %}
+<h2>Daily Merkle roots</h2>
+<table class="mono small"><thead><tr><th>Date</th><th>Blocks</th><th>Merkle root</th></tr></thead>
+<tbody>{% for r in roots %}<tr><td>{{ r.date }}</td><td>#{{ r.first_index }}&ndash;#{{ r.last_index }}</td><td>{{ r.merkle_root }}</td></tr>{% endfor %}</tbody></table>
+<h2>Latest blocks</h2>
+<table class="mono small">
+  <thead><tr><th>#</th><th>Time</th><th>Event</th><th>Subject</th><th>Actor</th><th>Prev</th><th>Hash</th></tr></thead>
+  <tbody>{% for b in blocks %}
+    <tr class="{% if result.broken_index is not none and b.index >= result.broken_index %}broken{% endif %}">
+      <td>{{ b.index }}</td><td>{{ b.timestamp[:19] }}</td><td>{{ b.event }}</td><td>{{ b.subject_type }}:{{ b.subject_id }}</td>
+      <td>{{ b.actor }}</td><td>{{ b.prev_hash|short }}</td><td>{{ b.block_hash|short }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>New project</h1>
+  <form method="post" class="stack">
+    <label>Code <input name="code" required placeholder="PRJ-001"></label>
+    <label>Title <input name="title" required></label>
+    <label>Description <textarea name="description" rows="4"></textarea></label>
+    <button>Create</button>
+  </form>
+</section>
+{% endblock %}
