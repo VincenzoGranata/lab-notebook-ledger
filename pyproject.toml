@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lab-notebook-ledger"
+version = "0.1.0"
+description = "Lightweight electronic lab notebook with a tamper-evident hash-chained ledger and FAIR metadata export"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Vincenzo Granata" }]
+requires-python = ">=3.11"
+dependencies = [
+  "flask>=3.0",
+  "flask-sqlalchemy>=3.1",
+  "sqlalchemy>=2.0",
+  "markdown>=3.5",
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Framework :: Flask",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.1"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+lnl = "lnl.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lnl = ["templates/*.html", "static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
