@@ -6,7 +6,7 @@ import json
 
 import markdown as md
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from . import ledger, services
 from .auth import login_required, role_required
@@ -19,8 +19,7 @@ bp = Blueprint("web", __name__)
 @bp.app_template_filter("markdown")
 def render_markdown(text: str) -> Markup:
     # Raw HTML in entries is escaped; only Markdown syntax is rendered.
-    html = md.markdown(text or "", extensions=["tables", "fenced_code"])
-    return Markup(html.replace("&amp;lt;", "&lt;"))
+    return Markup(md.markdown(str(escape(text or "")), extensions=["tables", "fenced_code"]))
 
 
 @bp.app_template_filter("short")
